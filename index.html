@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="fa" dir="rtl" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="شبیه‌ساز تعاملی الگوریتم‌های زمان‌بندی پردازنده" />
+    <title>CPU Lab | شبیه‌ساز زمان‌بندی پردازنده</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: { sans: ['Vazirmatn', 'ui-sans-serif', 'system-ui'] },
+            colors: { ink: '#18243b', brand: '#6366f1' }
+          }
+        }
+      };
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body class="min-h-screen font-sans">
+    <header class="page-header">
+      <div class="shell flex items-center justify-between gap-4 py-5">
+        <a href="#top" class="brand" aria-label="CPU Lab">
+          <span class="brand-mark">⌁</span>
+          <span>CPU<span class="text-indigo-500">Lab</span></span>
+        </a>
+        <div class="flex items-center gap-3">
+          <span class="hidden rounded-full border px-3 py-1 text-xs font-semibold sm:block" id="statusPill">آمادهٔ شبیه‌سازی</span>
+          <button id="themeToggle" class="icon-button" type="button" aria-label="تغییر پوسته" title="تغییر پوسته">☾</button>
+        </div>
+      </div>
+    </header>
+
+    <main id="top" class="shell pb-16">
+      <section class="hero-grid pt-10 pb-8">
+        <div>
+          <p class="eyebrow">Operating Systems · Course Project</p>
+          <!-- <h1>زمان‌بندی CPU را ببینید، نه فقط محاسبه کنید.</h1> -->
+          <p class="hero-copy">پروسس‌ها را وارد کنید و نحوهٔ اجرای پنج الگوریتم استاندارد را با گانت پویا، صف‌های آماده و شاخص‌های عملکرد مقایسه کنید.</p>
+          <div class="mt-6 flex flex-wrap gap-2" aria-label="الگوریتم‌های پشتیبانی‌شده">
+            <span class="tag">FCFS</span><span class="tag">SJF</span><span class="tag">Round Robin</span><span class="tag">SRT</span><span class="tag">MLFQ</span>
+          </div>
+        </div>
+        <aside class="hero-note">
+          <span class="text-2xl">◷</span>
+          <div>
+            <strong>راهنمای سریع</strong>
+            <p>زمان ورود و Burst را وارد کنید، الگوریتم را انتخاب کنید و «اجرای شبیه‌سازی» را بزنید.</p>
+          </div>
+        </aside>
+      </section>
+
+      <section class="workspace-grid" aria-label="محیط شبیه‌سازی">
+        <div class="space-y-5">
+          <section class="panel">
+            <div class="panel-heading">
+              <div>
+                <p class="section-kicker">01 · Workload</p>
+                <h2>تعریف پروسس‌ها</h2>
+              </div>
+              <span id="processCount" class="count-badge">0 پروسس</span>
+            </div>
+            <form id="processForm" class="process-form" novalidate>
+              <input type="hidden" id="editProcessId" />
+              <label>نام پروسس<input id="processName" maxlength="12" placeholder="مثلاً P1" autocomplete="off" /></label>
+              <label>زمان ورود<input id="arrivalTime" type="number" min="0" value="0" inputmode="numeric" /></label>
+              <label>زمان اجرا (Burst)<input id="burstTime" type="number" min="1" value="4" inputmode="numeric" /></label>
+              <label>اولویت<input id="priority" type="number" min="1" value="1" inputmode="numeric" /></label>
+              <button id="processSubmit" class="primary-button form-submit" type="submit"><span>＋</span> افزودن پروسس</button>
+            </form>
+            <div class="mt-4 flex flex-wrap gap-2">
+              <button type="button" id="loadExample" class="soft-button">بارگذاری نمونه</button>
+              <button type="button" id="addRandom" class="soft-button">پروسس تصادفی</button>
+              <button type="button" id="resetProcesses" class="danger-button">پاک‌سازی همه</button>
+            </div>
+            <p id="formMessage" class="form-message" role="status" aria-live="polite"></p>
+          </section>
+
+          <section class="panel table-panel">
+            <div class="panel-heading compact">
+              <div>
+                <p class="section-kicker">Process List</p>
+                <h2>بار کاری فعلی</h2>
+              </div>
+              <span class="text-xs text-slate-500">اولویت برای این پنج الگوریتم استفاده نمی‌شود.</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>پروسس</th><th>ورود</th><th>Burst</th><th>اولویت</th><th aria-label="عملیات">عملیات</th></tr></thead>
+                <tbody id="processTableBody"></tbody>
+              </table>
+            </div>
+            <div id="emptyProcessState" class="empty-state"><span>▦</span><p>هنوز پروسسی اضافه نشده است.</p></div>
+          </section>
+        </div>
+
+        <aside class="space-y-5">
+          <section class="panel algorithm-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="section-kicker">02 · Scheduler</p>
+                <h2>تنظیم شبیه‌ساز</h2>
+              </div>
+            </div>
+            <label class="block text-sm font-semibold">الگوریتم زمان‌بندی
+              <select id="algorithmSelect" class="select-control">
+                <option value="fcfs">FCFS — First Come, First Served</option>
+                <option value="sjf">SJF — Shortest Job First</option>
+                <option value="rr">Round Robin</option>
+                <option value="srt">SRT — Shortest Remaining Time</option>
+                <option value="mlfq">MLFQ — Multi-Level Feedback Queue</option>
+              </select>
+            </label>
+            <div id="quantumField" class="mt-4 hidden">
+              <label class="block text-sm font-semibold" for="timeQuantum">Time Quantum
+                <div class="quantum-input"><input id="timeQuantum" type="number" min="1" value="2" inputmode="numeric" /><span>واحد زمان</span></div>
+              </label>
+            </div>
+            <div id="algorithmInfo" class="algorithm-info mt-5"></div>
+            <button id="runSimulation" class="run-button mt-6" type="button"><span>▶</span> اجرای شبیه‌سازی</button>
+          </section>
+          <section class="policy-card" id="policyCard">
+            <p class="section-kicker">Policy note</p>
+            <h3>قانون MLFQ</h3>
+            <p>پروسس‌های تازه وارد Q0 می‌شوند. Q0 با q، Q1 با 2q و Q2 به‌صورت FCFS اجرا می‌شود؛ مصرف کامل کوانتوم باعث تنزل است. ورود صف بالاتر اجرای صف پایین‌تر را قطع می‌کند.</p>
+          </section>
+        </aside>
+      </section>
+
+      <section id="resultsSection" class="results-section hidden" aria-live="polite">
+        <div class="result-heading">
+          <div>
+            <p class="section-kicker">03 · Results</p>
+            <h2>خروجی شبیه‌سازی <span id="resultAlgorithm" class="algorithm-label"></span></h2>
+          </div>
+          <button type="button" id="rerunButton" class="soft-button">↻ اجرای دوباره</button>
+        </div>
+
+        <div id="metricCards" class="metrics-grid"></div>
+
+        <section class="panel gantt-panel">
+          <div class="panel-heading gantt-heading">
+            <div>
+              <p class="section-kicker">Execution timeline</p>
+              <h2>نمودار گانت</h2>
+            </div>
+            <div id="ganttDetail" class="gantt-detail">برای دیدن جزئیات، روی یک قطعه حرکت کنید.</div>
+          </div>
+          <div class="gantt-legend"><span><i class="legend-dot idle-dot"></i>CPU Idle</span><span><i class="legend-dot active-dot"></i>Execution</span><span id="queueLegend" class="hidden"><i class="legend-dot queue-dot"></i>رنگ حاشیه = سطح صف</span></div>
+          <div id="ganttScroller" class="gantt-scroller"><div id="ganttChart" class="gantt-chart" dir="ltr"></div></div>
+          <div class="playback-row">
+            <button id="playbackButton" type="button" class="play-button" aria-label="پخش زمان‌بندی">▶</button>
+            <input id="playbackRange" type="range" min="0" value="0" aria-label="پیشرفت نمایش زمان‌بندی" />
+            <span id="playbackText" dir="ltr">t = 0</span>
+          </div>
+        </section>
+
+        <section id="queueSection" class="panel hidden">
+          <div class="panel-heading compact"><div><p class="section-kicker">MLFQ Queues</p><h2>نمای صف‌های آماده</h2></div><span class="text-xs text-slate-500">هر نوار، زمان استفاده‌شده در آن صف است.</span></div>
+          <div id="queueVisualization" class="queue-visualization" dir="ltr"></div>
+        </section>
+
+        <div class="result-bottom-grid">
+          <section class="panel result-table-panel">
+            <div class="panel-heading compact"><div><p class="section-kicker">Per-process metrics</p><h2>جدول زمان‌ها</h2></div></div>
+            <div class="table-wrap"><table id="resultTable"><thead><tr><th>پروسس</th><th>ورود</th><th>Burst</th><th>شروع</th><th>اتمام</th><th>Turnaround</th><th>Waiting</th><th>Response</th></tr></thead><tbody id="resultTableBody"></tbody></table></div>
+          </section>
+          <section class="panel event-panel">
+            <div class="panel-heading compact"><div><p class="section-kicker">Arrival & departure</p><h2>رویدادها</h2></div></div>
+            <ol id="eventLog" class="event-log"></ol>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer"><div class="shell">ساخته شده توسط شیوا باقری</div></footer>
+    <script type="module" src="js/app.js"></script>
+  </body>
+</html>
